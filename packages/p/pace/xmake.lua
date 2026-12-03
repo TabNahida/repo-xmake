@@ -1,3 +1,35 @@
+-- PACE package for releases 0.1.0 through 1.x.
+--   add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
+--   add_requires("pace", {configs = {tls = true, http2 = true}})
+-- Each module is a config, like Boost's. The libraries keep their pace_ prefix (libpace_http1.a).
+-- PACE's package workflow sets PACE_PACKAGE_SOURCEDIR to build its checked-out commit with this recipe.
+
+-- 0.x releases used c-ares, nghttp2, nghttp3 and libssl, and a smaller module set.
+local function release_0x(package)
+    return not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():lt("1.0.0-alpha.1")
+end
+
+-- 1.0 pre-releases through beta.1 retain their original engine options.
+-- The checkout override always uses the current source and link layout.
+local function legacy_version(package)
+    return not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():le("1.0.0-beta.1")
+end
+
+local function provider_name(package)
+    if package:config("crypto") == "aws-lc" then
+        return "aws-lc"
+    elseif package:is_plat("windows") and package:is_arch("arm64") then
+        -- OpenSSL with the Windows ARM64 stack-probe correction (packages/p/pace-openssl3-arm64).
+        return "pace-openssl3-arm64"
+    end
+    return "openssl3"
+end
+
+local function selected_quic_backend(package)
+    local value = package:config("quic_backend")
+    return (value == "auto") and "" or value
+end
+
 package("pace")
     set_homepage("https://github.com/TabNahida/PACE")
     set_description("Parallel Async Coroutine Engine: C++20 coroutine networking from sockets to HTTP/3.")
@@ -5,82 +37,241 @@ package("pace")
 
     add_urls("https://github.com/TabNahida/PACE/archive/refs/tags/v$(version).tar.gz",
              "https://github.com/TabNahida/PACE.git")
-    add_versions("0.6.1", "d321789bc9c4156098ad8f638584a3fb75e880d548f4643d5b60bd6a823712ee")
-    add_versions("0.6.0", "0e3ef6b154c0727c4eff241d1ad94df953465848e499d35d121ac04ac81317ec")
-    add_versions("0.5.0", "cb5e24bb2fbf0667d5783afa46b9ede52f6dcbf74fb4920551eca0732126423b")
-    add_versions("0.4.0", "46957eec8edaecc1d0806810f9114a8bfd3af685dad44018579288151afbeed6")
-    add_versions("0.3.1", "8688313d3051cfa9f034ae1ec34d0def94677754fb4336ccf7881ebfa3b95d39")
-    add_versions("0.3.0", "b55a2ffeb917295159de7c8e753a7c8735a51a3ab7429612dde1a0f5b526a831")
     add_versions("0.1.0", "38ff58ebb3a3d529d720a102238fc8c03c16123998130effe96ba6528210f8a9")
     add_versions("0.1.1", "2311af9f7c67c75fc83ad923a996924b93e640dfba6665cf2a8c62aea3d6de80")
+    add_versions("0.3.0", "b55a2ffeb917295159de7c8e753a7c8735a51a3ab7429612dde1a0f5b526a831")
+    add_versions("0.3.1", "8688313d3051cfa9f034ae1ec34d0def94677754fb4336ccf7881ebfa3b95d39")
+    add_versions("0.4.0", "46957eec8edaecc1d0806810f9114a8bfd3af685dad44018579288151afbeed6")
+    add_versions("0.5.0", "cb5e24bb2fbf0667d5783afa46b9ede52f6dcbf74fb4920551eca0732126423b")
+    add_versions("0.6.0", "0e3ef6b154c0727c4eff241d1ad94df953465848e499d35d121ac04ac81317ec")
+    add_versions("0.6.1", "d321789bc9c4156098ad8f638584a3fb75e880d548f4643d5b60bd6a823712ee")
+    add_versions("1.0.0-alpha.5", "c64b6e8d036fb0a50a8af2c5a440dc99aeb684efd71ffa76549877902b24ea9a")
+    add_versions("1.0.0-alpha.6", "8b7df6f6d5ff07db02fbcaf34b6c043f96b1a1777461b073e5454d5c17d5f1a0")
+    add_versions("1.0.0-beta.1", "48f7cb13a414ae87ba89caf7368dd37e280a7316fc15e455efdeef7ba0e1d764")
+
+    -- CI installs the checked-out commit instead of a published version.
+    if os.getenv("PACE_PACKAGE_SOURCEDIR") then
+        set_sourcedir(os.getenv("PACE_PACKAGE_SOURCEDIR"))
+    end
 
     add_configs("shared", {description = "Build shared libraries.", default = false, type = "boolean", readonly = true})
-    add_configs("http1", {description = "Enable HTTP/1.0 and HTTP/1.1.", default = true, type = "boolean"})
-    add_configs("websocket", {description = "Enable WebSocket.", default = true, type = "boolean"})
-    add_configs("tls", {description = "Enable TLS/HTTPS with OpenSSL.", default = false, type = "boolean"})
-    add_configs("dns", {description = "Enable asynchronous DNS with c-ares.", default = false, type = "boolean"})
-    add_configs("modules", {description = "Provide the C++20 named module (PACE >= 0.6.0).", default = false, type = "boolean"})
-    add_configs("quic_backend", {description = "Select the QUIC transport (auto uses the release default).", default = "auto", values = {"auto", "ngtcp2", "openssl"}})
-    add_configs("quic", {description = "Enable QUIC (POSIX only).", default = false, type = "boolean"})
-    add_configs("http2", {description = "Enable HTTP/2 with nghttp2.", default = false, type = "boolean"})
-    add_configs("http3", {description = "Enable HTTP/3 and QUIC (POSIX only).", default = false, type = "boolean"})
-    add_configs("uring", {description = "Enable the Linux io_uring readiness backend (PACE >= 0.5.0).", default = false, type = "boolean"})
-    add_configs("profiling", {description = "Enable intrusive per-thread stage timings.", default = false, type = "boolean"})
+    add_configs("http_client", {description = "Unified client for the enabled HTTP protocols.", default = true, type = "boolean"})
+    add_configs("http1", {description = "HTTP/1.0 and HTTP/1.1, including the gateway services.", default = true, type = "boolean"})
+    add_configs("websocket", {description = "WebSocket.", default = true, type = "boolean"})
+    add_configs("tls", {description = "TLS streams over the selected crypto provider.", default = false, type = "boolean"})
+    add_configs("native_tls", {description = "Historical TLS option (through beta.1). Use tls with current PACE.", default = ""})
+    add_configs("dns", {description = "Native asynchronous DNS resolver.", default = false, type = "boolean"})
+    add_configs("proxy", {description = "SOCKS5 and outbound proxy chains.", default = false, type = "boolean"})
+    add_configs("socks5_gssapi", {description = "SOCKS5 GSS-API.", default = false, type = "boolean"})
+    add_configs("quic", {description = "QUIC (http3 enables it too).", default = false, type = "boolean"})
+    add_configs("quic_backend", {description = "QUIC transport; native also runs on Windows.", default = "", values = {"", "auto", "ngtcp2", "openssl", "native"}})
+    add_configs("http2", {description = "HTTP/2.", default = false, type = "boolean"})
+    add_configs("http2_backend", {description = "HTTP/2 engine.", default = "", values = {"", "native", "nghttp2"}})
+    add_configs("http3", {description = "HTTP/3.", default = false, type = "boolean"})
+    add_configs("http3_backend", {description = "HTTP/3 engine.", default = "", values = {"", "native", "nghttp3"}})
+    add_configs("crypto", {description = "Cryptographic provider.", default = "openssl", values = {"openssl", "aws-lc"}})
+    add_configs("certificate_compression", {description = "Native TLS 1.3 certificate compression codec.", default = "none", values = {"none", "zlib", "brotli"}})
+    add_configs("uring", {description = "Linux io_uring socket backend.", default = false, type = "boolean"})
+    add_configs("modules", {description = "The C++20 named module (import pace).", default = false, type = "boolean"})
+    add_configs("profiling", {description = "Intrusive per-thread stage timings.", default = false, type = "boolean"})
 
     on_load(function (package)
+        if release_0x(package) then
+            for _, name in ipairs({"proxy", "socks5_gssapi"}) do
+                assert(not package:config(name), "package(pace): " .. name .. " requires PACE 1.0")
+            end
+            assert(package:config("crypto") == "openssl", "package(pace): crypto = aws-lc requires PACE 1.0")
+            assert(package:config("certificate_compression") == "none", "package(pace): certificate_compression requires PACE 1.0")
+            assert(package:config("native_tls") == "" and package:config("http2_backend") == "" and
+                   package:config("http3_backend") == "" and selected_quic_backend(package) ~= "native",
+                   "package(pace): engine selection other than quic_backend = ngtcp2/openssl requires PACE 1.0")
+            if package:config("uring") then
+                assert(package:is_plat("linux") and package:version():ge("0.5.0"),
+                       "package(pace): uring requires Linux and PACE >= 0.5.0")
+                package:add("deps", "liburing 2.12")
+                package:add("defines", "PACE_HAS_IO_URING")
+            end
+            local quic = package:config("quic") or package:config("http3")
+            if quic and package:is_plat("windows", "mingw") then
+                raise("PACE QUIC/HTTP3 before 1.0 require a POSIX platform")
+            end
+            if package:is_plat("windows") and package:is_arch("arm64") and package:config("tls") then
+                raise("package(pace): TLS on Windows ARM64 requires PACE 1.0 or newer")
+            end
+            if package:config("tls") or quic then
+                package:add("deps", "openssl3 3.5.7")
+            end
+            local modern = package:version():ge("0.6.0")
+            if package:config("modules") then
+                assert(modern, "package(pace): named modules require PACE >= 0.6.0")
+                package:add("links", "pace_module")
+            end
+            if quic and selected_quic_backend(package) ~= "openssl" then
+                if modern then
+                    local transport = package:is_plat("bsd") and "pace-ngtcp2-bsd" or "ngtcp2"
+                    package:add("deps", transport .. " 1.26.0", {configs = {openssl = "openssl3"}})
+                    package:add("defines", "PACE_QUIC_NGTCP2")
+                else
+                    assert(selected_quic_backend(package) == "", "package(pace): ngtcp2 requires PACE >= 0.6.0")
+                end
+            end
+            if package:config("dns") then
+                package:add("deps", "c-ares 1.34.8")
+            end
+            if package:config("http2") then
+                package:add("deps", "nghttp2 1.70.0")
+            end
+            if package:config("http3") then
+                package:add("deps", "nghttp3 v1.18.0")
+            end
+
+            -- Static libraries must precede the PACE modules they depend on.
+            for _, name in ipairs({"http3", "http2", "http1", "websocket", "quic", "tls", "dns"}) do
+                if package:config(name) or (name == "quic" and quic) then
+                    package:add("links", "pace_" .. name)
+                    package:add("defines", "PACE_HAS_" .. name:upper())
+                end
+            end
+            package:add("links", "pace_net", "pace_runtime")
+            if package:config("profiling") then
+                package:add("defines", "PACE_ENABLE_PROFILING")
+            end
+            if package:is_plat("windows", "mingw") then
+                package:add("syslinks", "ws2_32", "bcrypt")
+                package:add("defines", "WIN32_LEAN_AND_MEAN", "NOMINMAX", "_WIN32_WINNT=0x0A00")
+            else
+                package:add("syslinks", "pthread")
+            end
+            return
+        end
+        local quic = package:config("quic") or package:config("http3")
+        local legacy = legacy_version(package)
+        local alpha5 = legacy and package:version():le("1.0.0-alpha.5")
+        local alpha6 = legacy and package:version():le("1.0.0-alpha.6")
+        local quic_backend = selected_quic_backend(package)
+        if not legacy then
+            assert(package:config("native_tls") == "",
+                   "package(pace): native_tls was removed; enable tls and omit native_tls")
+            for _, protocol in ipairs({"quic", "http2", "http3"}) do
+                local value = protocol == "quic" and quic_backend or package:config(protocol .. "_backend")
+                assert(value == "",
+                       "package(pace): " .. protocol .. "_backend was removed; enable " .. protocol .. " instead")
+            end
+        end
+        if quic_backend == "" then quic_backend = "ngtcp2" end
+        local native_quic = quic and (not legacy or quic_backend == "native")
+        local native_tls = legacy and (package:config("native_tls") == true or native_quic)
+        local tls = package:config("tls") or (not legacy and quic)
+        local crypto = tls or native_tls
+        if quic and not native_quic then
+            if package:is_plat("windows", "mingw") then
+                raise("package(pace): ngtcp2 and OpenSSL QUIC need a POSIX platform; set quic_backend = \"native\"")
+            end
+            if package:config("crypto") == "aws-lc" then
+                raise("package(pace): ngtcp2 and OpenSSL QUIC need OpenSSL; set quic_backend = \"native\" for AWS-LC")
+            end
+        end
+
+        if crypto or quic then
+            local provider = provider_name(package)
+            local settings = {private = not legacy}
+            if provider ~= "openssl3" then settings.system = false end
+            local version = provider == "aws-lc" and " v5.12.0" or " 3.5.7"
+            package:add("deps", provider .. version, settings)
+        end
+        if quic and not native_quic and (quic_backend == "ngtcp2" or native_tls) then
+            if package:is_plat("bsd") then
+                package:add("deps", "pace-ngtcp2-bsd 1.26.0", {configs = {openssl = "openssl3"}})
+            else
+                package:add("deps", "ngtcp2 1.26.0", {configs = {openssl = "openssl3"}})
+            end
+        end
+        if legacy and package:config("http2") and (alpha5 or package:config("http2_backend") == "nghttp2") then
+            package:add("deps", "nghttp2 1.70.0")
+        end
+        if legacy and package:config("http3") and (alpha6 or package:config("http3_backend") == "nghttp3") then
+            package:add("deps", "nghttp3 v1.18.0")
+        end
         if package:config("uring") then
-            assert(package:is_plat("linux") and (not package:version() or package:version():ge("0.5.0")),
-                   "package(pace): uring requires Linux and PACE >= 0.5.0")
+            assert(package:is_plat("linux"), "package(pace): uring requires Linux")
             package:add("deps", "liburing 2.12")
             package:add("defines", "PACE_HAS_IO_URING")
         end
-        local quic = package:config("quic") or package:config("http3")
-        if quic and package:is_plat("windows", "mingw") then
-            raise("PACE QUIC/HTTP3 currently require a POSIX platform")
+        local codec = package:config("certificate_compression")
+        if (native_tls or (not legacy and tls)) and codec == "zlib" then
+            package:add("deps", "zlib v1.3.2")
+        elseif (native_tls or (not legacy and tls)) and codec == "brotli" then
+            package:add("deps", "brotli v1.2.1")
         end
 
-        if package:is_plat("windows") and package:is_arch("arm64") and package:config("tls") then
-            raise("package(pace): Windows ARM64 TLS needs the corrected OpenSSL recipe in the PACE source build; the public openssl3 dependency is not yet compatible")
-        end
-        if package:config("tls") or quic then
-            package:add("deps", "openssl3 3.5.7")
-        end
-        local modern = not package:version() or package:version():ge("0.6.0")
-        if package:config("modules") then
-            assert(modern, "package(pace): named modules require PACE >= 0.6.0")
-            package:add("links", "pace_module")
-        end
-        if quic and package:config("quic_backend") ~= "openssl" then
-            if modern then
-                local transport = package:is_plat("bsd") and "pace-ngtcp2-bsd" or "ngtcp2"
-                package:add("deps", transport .. " 1.26.0", {configs = {openssl = "openssl3"}})
-                package:add("defines", "PACE_QUIC_NGTCP2")
-            else
-                assert(package:config("quic_backend") == "auto", "package(pace): ngtcp2 requires PACE >= 0.6.0")
-            end
-        end
-        if package:config("dns") then
-            package:add("deps", "c-ares 1.34.8")
-        end
-        if package:config("http2") then
-            package:add("deps", "nghttp2 1.70.0")
-        end
-        if package:config("http3") then
-            package:add("deps", "nghttp3 v1.18.0")
-        end
-
-        -- Static libraries must precede the PACE modules they depend on.
-        for _, name in ipairs({"http3", "http2", "http1", "websocket", "quic", "tls", "dns"}) do
-            if package:config(name) or (name == "quic" and quic) then
+        -- Dependents before their dependencies, as xmake/targets.lua links them.
+        local proxy = not alpha5 and (package:config("proxy") or package:config("socks5_gssapi"))
+        local enabled = {
+            module = package:config("modules"),
+            http_client = not alpha5 and package:config("http_client") and (package:config("http1") or package:config("http2") or package:config("http3")),
+            http3 = package:config("http3"),
+            http2 = package:config("http2"),
+            http1 = package:config("http1"),
+            websocket = package:config("websocket"),
+            quic = quic,
+            dns_encrypted = package:config("dns") and (native_tls or (not legacy and tls)),
+            proxy = proxy,
+            dns = package:config("dns") or proxy,
+            tls = tls,
+            tls_native = native_tls,
+            crypto = crypto,
+        }
+        for _, name in ipairs({"module", "http_client", "websocket", "http1", "dns_encrypted", "proxy", "http3", "http2", "quic", "dns", "tls",
+                               "tls_native", "crypto"}) do
+            if enabled[name] then
                 package:add("links", "pace_" .. name)
-                package:add("defines", "PACE_HAS_" .. name:upper())
+                if name == "tls_native" then
+                    package:add("defines", "PACE_HAS_NATIVE_TLS")
+                elseif name ~= "module" then
+                    package:add("defines", "PACE_HAS_" .. name:upper())
+                end
             end
         end
-        package:add("links", "pace_net", "pace_runtime")
+        if enabled.dns_encrypted and not alpha6 then
+            if enabled.http3 or (enabled.http2 and enabled.tls) then
+                package:add("defines", "PACE_HAS_DOH")
+            end
+            if quic then
+                package:add("defines", "PACE_HAS_DOQ")
+            end
+        end
+        package:add("links", "pace_http", "pace_net", "pace_runtime")
+        if legacy and quic and quic_backend == "ngtcp2" then
+            package:add("defines", "PACE_QUIC_NGTCP2")
+        elseif legacy and native_quic then
+            package:add("defines", "PACE_QUIC_NATIVE")
+        end
+        if proxy and package:config("socks5_gssapi") then
+            package:add("defines", "PACE_HAS_SOCKS5_GSSAPI")
+            if package:is_plat("macosx") then package:add("frameworks", "GSS")
+            elseif package:is_plat("windows", "mingw") then package:add("syslinks", "secur32")
+            elseif package:is_plat("bsd") then package:add("syslinks", "gssapi")
+            else package:add("syslinks", "gssapi_krb5") end
+        end
         if package:config("profiling") then
             package:add("defines", "PACE_ENABLE_PROFILING")
         end
+
+        if package:is_plat("macosx") then
+            if crypto then
+                package:add("frameworks", "Security", "CoreFoundation")
+            end
+            if enabled.dns then
+                package:add("frameworks", "SystemConfiguration", "CoreFoundation")
+            end
+        end
         if package:is_plat("windows", "mingw") then
+            if crypto then
+                package:add("syslinks", "crypt32")
+            end
+            if enabled.dns then
+                package:add("syslinks", "iphlpapi", "advapi32")
+            end
             package:add("syslinks", "ws2_32", "bcrypt")
             package:add("defines", "WIN32_LEAN_AND_MEAN", "NOMINMAX", "_WIN32_WINNT=0x0A00")
         else
@@ -88,61 +279,130 @@ package("pace")
         end
     end)
 
+    -- Export only the crypto portion of the private provider dependency. Keep its own link directories and
+    -- platform libraries, and filter full archive paths for consumers using add_packages(..., {linkpath = true}).
+    on_fetch(function (package, opt)
+        if legacy_version(package) or opt.system then return end
+        local info = package:find_package("xmake::pace", opt)
+        if not info then return end
+        local provider = package:dep(provider_name(package))
+        if not provider then return info end
+        local crypto = provider:fetch()
+        if not crypto then return end
+        for _, field in ipairs({"linkdirs", "syslinks", "frameworks"}) do
+            info[field] = table.join(info[field], crypto[field])
+        end
+        for _, field in ipairs({"links", "libfiles"}) do
+            for _, item in ipairs(table.wrap(crypto[field])) do
+                local name = path.filename(item):lower():gsub("^lib", "")
+                if name == "crypto" or name:match("^crypto[.%-_]") then
+                    info[field] = table.join(info[field], {item})
+                end
+            end
+        end
+        return info
+    end)
+
     on_install("linux", "macosx", "bsd", "windows", "mingw", function (package)
+        if release_0x(package) then
+            local configs = {cxxstandard = "cxx20", tests = false, examples = false, benchmarks = false,
+                             components = false, scaling = false}
+            for _, name in ipairs({"http1", "websocket", "tls", "dns", "quic", "http2", "http3", "profiling"}) do
+                configs[name] = package:config(name)
+            end
+            if package:version():ge("0.5.0") then
+                configs.uring = package:config("uring")
+            end
+            if package:version():ge("0.6.0") then
+                configs.modules = package:config("modules")
+                if selected_quic_backend(package) ~= "" then
+                    configs.quic_backend = selected_quic_backend(package)
+                end
+            end
+            import("package.tools.xmake").install(package, configs)
+            return
+        end
         local configs = {
             cxxstandard = "cxx20",
             tests = false,
             examples = false,
             benchmarks = false,
             components = false,
-            scaling = false
+            scaling = false,
         }
-        for _, name in ipairs({"http1", "websocket", "tls", "dns", "quic", "http2", "http3", "profiling"}) do
+        for _, name in ipairs({"http1", "websocket", "tls", "dns", "quic", "http2", "http3", "crypto",
+                               "certificate_compression", "uring", "modules", "profiling"}) do
             configs[name] = package:config(name)
         end
-        if not package:version() or package:version():ge("0.5.0") then
-            configs.uring = package:config("uring")
+        local legacy = legacy_version(package)
+        if not legacy or package:version():gt("1.0.0-alpha.5") then
+            configs.http_client = package:config("http_client")
+            configs.proxy = package:config("proxy")
+            configs.socks5_gssapi = package:config("socks5_gssapi")
         end
-        if not package:version() or package:version():ge("0.6.0") then
-            configs.modules = package:config("modules")
-            if package:config("quic_backend") ~= "auto" then
-                configs.quic_backend = package:config("quic_backend")
+        if legacy then
+            configs.native_tls = package:config("native_tls") == true
+            for _, protocol in ipairs({"quic", "http2", "http3"}) do
+                local name = protocol .. "_backend"
+                local value = protocol == "quic" and selected_quic_backend(package) or package:config(name)
+                if value ~= "" and (protocol == "quic" or
+                   (protocol == "http2" and package:version():gt("1.0.0-alpha.5")) or
+                   (protocol == "http3" and package:version():gt("1.0.0-alpha.6"))) then
+                    configs[name] = value
+                end
             end
         end
         import("package.tools.xmake").install(package, configs)
     end)
 
     on_test(function (package)
-        local gateway = (not package:version() or package:version():ge("0.5.0")) and
-                        'pace::http::reverse_proxy proxy("/api", {"http://127.0.0.1:9000"});' or ""
-        local prefix = (not package:version() or package:version():ge("0.4.0")) and "async_" or ""
-        assert(package:check_cxxsnippets({test = ([[
-            #include <pace/pace.hpp>
+        if release_0x(package) then
+            local gateway = package:version():ge("0.5.0") and 'pace::http::reverse_proxy proxy("/api", {"http://127.0.0.1:9000"});' or ""
+            local prefix = package:version():ge("0.4.0") and "async_" or ""
+            assert(package:check_cxxsnippets({test = ([[
+                #include <pace/pace.hpp>
+                void test() {
+                    pace::io_context io;
+                    pace::tcp::stream socket(io);
+                #ifdef PACE_HAS_HTTP1
+                    auto request = pace::http::%sget(io, pace::tcp::endpoint{"127.0.0.1", 8080});
+                    %s
+                #endif
+                #ifdef PACE_HAS_WEBSOCKET
+                    pace::websocket::stream websocket(std::move(socket), pace::websocket::role::client);
+                #endif
+                #ifdef PACE_HAS_TLS
+                    pace::tls::context tls;
+                #endif
+                #ifdef PACE_HAS_DNS
+                    (void)pace::dns::error_category();
+                #endif
+                #ifdef PACE_HAS_QUIC
+                    pace::quic::context quic;
+                #endif
+                #ifdef PACE_HAS_HTTP2
+                    auto http2 = pace::http2::%sexchange(pace::tcp::stream(io), "localhost", {});
+                #endif
+                #ifdef PACE_HAS_HTTP3
+                    auto http3 = pace::http3::%sexchange(pace::quic::connection(io, quic), "localhost", {});
+                #endif
+                }
+            ]]):format(prefix, gateway, prefix, prefix)}, {configs = {languages = "c++20"}}))
+            return
+        end
+        local quic_check = legacy_version(package) and
+            "pace::io_context io; pace::quic::context config; pace::quic::connection quic(io, config);" or
+            "pace::io_context io; pace::quic::connection quic(io, pace::tls::config{});"
+        assert(package:check_cxxsnippets({test = [[
             void test() {
-                pace::io_context io;
-                pace::tcp::stream socket(io);
+                pace::run([]() -> pace::task<void> { co_await pace::yield(); });
             #ifdef PACE_HAS_HTTP1
-                auto request = pace::http::%sget(io, pace::tcp::endpoint{"127.0.0.1", 8080});
-                %s
-            #endif
-            #ifdef PACE_HAS_WEBSOCKET
-                pace::websocket::stream websocket(std::move(socket), pace::websocket::role::client);
-            #endif
-            #ifdef PACE_HAS_TLS
-                pace::tls::context tls;
-            #endif
-            #ifdef PACE_HAS_DNS
-                (void)pace::dns::error_category();
+                pace::http::app app;
+                app.get("/", [] { return pace::http::text("ok"); });
             #endif
             #ifdef PACE_HAS_QUIC
-                pace::quic::context quic;
-            #endif
-            #ifdef PACE_HAS_HTTP2
-                auto http2 = pace::http2::%sexchange(pace::tcp::stream(io), "localhost", {});
-            #endif
-            #ifdef PACE_HAS_HTTP3
-                auto http3 = pace::http3::%sexchange(pace::quic::connection(io, quic), "localhost", {});
+                ]] .. quic_check .. "\n" .. [[
             #endif
             }
-        ]]):format(prefix, gateway, prefix, prefix)}, {configs = {languages = "c++20"}}))
+        ]]}, {configs = {languages = "c++20"}, includes = "pace/pace.hpp"}))
     end)

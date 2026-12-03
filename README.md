@@ -14,13 +14,13 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 
 ## PACE
 
-[PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library.
-Versions `0.1.0`, `0.1.1`, `0.3.0`, `0.3.1`, `0.4.0`, `0.5.0`, `0.6.0` and `0.6.1` are available as static library packages.
+[PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
+package recipe for every release: `0.1.0` to `0.6.1`, and the 1.0 pre-releases from `1.0.0-alpha.5`.
 Use xmake 2.9.8 or newer and a C++20 compiler:
 
 ```lua
 add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
-add_requires("pace 0.6.1")
+add_requires("pace", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
 
 target("app")
     set_kind("binary")
@@ -29,31 +29,45 @@ target("app")
     add_packages("pace")
 ```
 
-HTTP/1.0, HTTP/1.1 and WebSocket are enabled by default. TLS, DNS, QUIC, HTTP/2
-and HTTP/3 are optional:
+Each module is a config. The runtime, TCP and UDP are always included; HTTP/1.1, WebSocket and the unified HTTP
+client are enabled by default:
 
-```lua
-add_requires("pace 0.6.1", {configs = {tls = true, dns = true, http2 = true}})
-```
+| Config | Default | Effect |
+|:--|:--|:--|
+| `http_client` | `true` | Unified URL calls and per-origin pooling when any HTTP protocol is enabled |
+| `http1` | `true` | HTTP/1.0 and HTTP/1.1, `http::app` and the gateway services |
+| `websocket` | `true` | WebSocket |
+| `tls` | `false` | PACE TLS 1.2/1.3 and ECH |
+| `dns` | `false` | Native asynchronous DNS |
+| `proxy` | `false` | SOCKS5 server and outbound proxy chains, enables DNS |
+| `socks5_gssapi` | `false` | Enables the proxy with system Kerberos GSS-API or SSPI |
+| `quic` | `false` | QUIC, enables PACE TLS |
+| `http2` | `false` | HTTP/2 |
+| `http3` | `false` | HTTP/3, enables QUIC |
+| `crypto` | `"openssl"` | `"openssl"` or `"aws-lc"` |
+| `certificate_compression` | `"none"` | `"zlib"` or `"brotli"` for TLS 1.3 |
+| `uring` | `false` | Linux io_uring socket backend |
+| `modules` | `false` | C++ named modules (`import pace;`) |
+| `profiling` | `false` | Intrusive per-thread stage timings |
 
-For only the runtime, TCP and UDP, disable the default application modules:
+`add_packages("pace")` supplies the include path, the `PACE_HAS_<MODULE>` definitions, the libraries in link order
+and the system libraries. See PACE's
+[installation tutorial](https://github.com/TabNahida/PACE/blob/main/docs/tutorial/01-install-and-first-program.md)
+and [build options](https://github.com/TabNahida/PACE/blob/main/docs/reference/build-options.md).
 
-```lua
-add_requires("pace 0.6.1", {configs = {http1 = false, websocket = false}})
-```
+PACE 1.0 implements TLS, QUIC, HTTP/2 and HTTP/3 itself and uses OpenSSL's libcrypto or AWS-LC only for
+cryptographic primitives. On Windows ARM64 the package depends on `pace-openssl3-arm64`: OpenSSL 3.5.7 built with
+Microsoft's normal stack-probe threshold instead of `/Gs0`, which
+[miscompiles OpenSSL on that target](https://github.com/TabNahida/PACE/blob/main/docs/contributing/windows-arm64-openssl.md).
 
-The `quic` and `http3` options require a POSIX platform; enabling `http3` also
-enables QUIC. HTTP/2 over HTTPS requires `tls = true`. The package propagates
-the enabled protocol definitions and dependencies to consumers. Set
-`profiling = true` only when collecting diagnostic stage timings.
+### Earlier releases
 
-PACE 0.6.0 selects ngtcp2 for QUIC/HTTP3. Use `quic_backend = "openssl"` for the native OpenSSL transport, or `modules = true` with a module-capable compiler to enable `import pace;`. For a consumer with only ordinary .cpp files, add `set_policy("build.c++.modules", true)` to the target so xmake scans imports.
+Pin a release with `add_requires("pace 0.6.1")`. The 0.x releases support the configs `http1`, `websocket`, `tls`,
+`dns`, `quic`, `http2`, `http3`, `uring` (0.5.0+), `modules` (0.6.0+), `quic_backend` (0.6.0+: `ngtcp2` or
+`openssl`) and `profiling`, and depend on c-ares, nghttp2, nghttp3 and OpenSSL. Their QUIC and HTTP/3 need a POSIX
+platform, and their TLS is unavailable on Windows ARM64. On FreeBSD their ngtcp2 dependency is `pace-ngtcp2-bsd`.
+HTTP coroutine functions in 0.4.0 to 0.6.1 use the `async_` prefix. See the
+[0.6.1 tutorial](https://github.com/TabNahida/PACE/blob/v0.6.1/docs/tutorial/00-quick-start.md).
 
-PACE 0.5.0 adds static mounts, reverse proxies, bounded response caches and an
-optional Linux io_uring readiness backend (`uring = true`). Direct HTTP/TCP/UDP clients, structured task
-groups, local cancellation and shared deadlines remain available. HTTP coroutine functions use the `async_` prefix.
-[Start with the guided tutorial](https://github.com/TabNahida/PACE/blob/v0.6.1/docs/tutorial/00-quick-start.md).
-Hostname URLs require `dns = true`; HTTPS URLs require `tls = true`.
-Windows ARM64 core/HTTP/WebSocket are supported, but the package rejects TLS on
-that target because the public OpenSSL package lacks the correction used by the
-[PACE source build](https://github.com/TabNahida/PACE/blob/v0.6.1/docs/diagnostics/windows-arm64-openssl.md).
+`1.0.0-alpha.5` to `1.0.0-beta.1` keep the engine options they shipped with (`native_tls`, `quic_backend`,
+`http2_backend`, `http3_backend`).
