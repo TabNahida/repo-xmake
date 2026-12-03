@@ -16,13 +16,7 @@ local function legacy_version(package)
 end
 
 local function provider_name(package)
-    if package:config("crypto") == "aws-lc" then
-        return "aws-lc"
-    elseif package:is_plat("windows") and package:is_arch("arm64") then
-        -- OpenSSL with the Windows ARM64 stack-probe correction (packages/p/pace-openssl3-arm64).
-        return "pace-openssl3-arm64"
-    end
-    return "openssl3"
+    return package:config("crypto") == "aws-lc" and "aws-lc" or "openssl3"
 end
 
 local function selected_quic_backend(package)
@@ -108,8 +102,7 @@ package("pace")
             end
             if quic and selected_quic_backend(package) ~= "openssl" then
                 if modern then
-                    local transport = package:is_plat("bsd") and "pace-ngtcp2-bsd" or "ngtcp2"
-                    package:add("deps", transport .. " 1.26.0", {configs = {openssl = "openssl3"}})
+                    package:add("deps", "ngtcp2 1.26.0", {configs = {openssl = "openssl3"}})
                     package:add("defines", "PACE_QUIC_NGTCP2")
                 else
                     assert(selected_quic_backend(package) == "", "package(pace): ngtcp2 requires PACE >= 0.6.0")
@@ -172,6 +165,10 @@ package("pace")
             end
         end
 
+        if (crypto or quic) and provider_name(package) == "openssl3" and package:is_plat("windows") and package:is_arch("arm64") then
+            -- xmake-repo's openssl3 builds with /Gs0, which miscompiles OpenSSL on Windows ARM64.
+            raise("package(pace): OpenSSL on Windows ARM64 needs the openssl3 stack-probe fix proposed to xmake-repo")
+        end
         if crypto or quic then
             local provider = provider_name(package)
             local settings = {private = not legacy}
@@ -180,11 +177,7 @@ package("pace")
             package:add("deps", provider .. version, settings)
         end
         if quic and not native_quic and (quic_backend == "ngtcp2" or native_tls) then
-            if package:is_plat("bsd") then
-                package:add("deps", "pace-ngtcp2-bsd 1.26.0", {configs = {openssl = "openssl3"}})
-            else
-                package:add("deps", "ngtcp2 1.26.0", {configs = {openssl = "openssl3"}})
-            end
+            package:add("deps", "ngtcp2 1.26.0", {configs = {openssl = "openssl3"}})
         end
         if legacy and package:config("http2") and (alpha5 or package:config("http2_backend") == "nghttp2") then
             package:add("deps", "nghttp2 1.70.0")

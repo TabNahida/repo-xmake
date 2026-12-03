@@ -56,16 +56,16 @@ and the system libraries. See PACE's
 and [build options](https://github.com/TabNahida/PACE/blob/main/docs/reference/build-options.md).
 
 PACE 1.0 implements TLS, QUIC, HTTP/2 and HTTP/3 itself and uses OpenSSL's libcrypto or AWS-LC only for
-cryptographic primitives. On Windows ARM64 the package depends on `pace-openssl3-arm64`: OpenSSL 3.5.7 built with
-Microsoft's normal stack-probe threshold instead of `/Gs0`, which
-[miscompiles OpenSSL on that target](https://github.com/TabNahida/PACE/blob/main/docs/contributing/windows-arm64-openssl.md).
+cryptographic primitives. On Windows ARM64, xmake-repo's `openssl3` currently builds with `/Gs0`, which
+[miscompiles OpenSSL on that target](https://github.com/TabNahida/PACE/blob/main/docs/contributing/windows-arm64-openssl.md),
+so the package rejects OpenSSL there until the proposed `openssl3` fix is released.
 
 ### Earlier releases
 
 Pin a release with `add_requires("pace 0.6.1")`. The 0.x releases support the configs `http1`, `websocket`, `tls`,
 `dns`, `quic`, `http2`, `http3`, `uring` (0.5.0+), `modules` (0.6.0+), `quic_backend` (0.6.0+: `ngtcp2` or
 `openssl`) and `profiling`, and depend on c-ares, nghttp2, nghttp3 and OpenSSL. Their QUIC and HTTP/3 need a POSIX
-platform, and their TLS is unavailable on Windows ARM64. On FreeBSD their ngtcp2 dependency is `pace-ngtcp2-bsd`.
+platform, and their TLS is unavailable on Windows ARM64.
 HTTP coroutine functions in 0.4.0 to 0.6.1 use the `async_` prefix. See the
 [0.6.1 tutorial](https://github.com/TabNahida/PACE/blob/v0.6.1/docs/tutorial/00-quick-start.md).
 
