@@ -167,7 +167,7 @@ package("pace")
 
         if (crypto or quic) and provider_name(package) == "openssl3" and package:is_plat("windows") and package:is_arch("arm64") then
             -- xmake-repo's openssl3 builds with /Gs0, which miscompiles OpenSSL on Windows ARM64.
-            raise("package(pace): OpenSSL on Windows ARM64 needs the openssl3 stack-probe fix proposed to xmake-repo")
+            raise("package(pace): OpenSSL on Windows ARM64 needs the openssl3 stack-probe fix in xmake-io/xmake-repo#11401")
         end
         if crypto or quic then
             local provider = provider_name(package)

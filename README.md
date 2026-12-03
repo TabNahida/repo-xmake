@@ -58,7 +58,8 @@ and [build options](https://github.com/TabNahida/PACE/blob/main/docs/reference/b
 PACE 1.0 implements TLS, QUIC, HTTP/2 and HTTP/3 itself and uses OpenSSL's libcrypto or AWS-LC only for
 cryptographic primitives. On Windows ARM64, xmake-repo's `openssl3` currently builds with `/Gs0`, which
 [miscompiles OpenSSL on that target](https://github.com/TabNahida/PACE/blob/main/docs/contributing/windows-arm64-openssl.md),
-so the package rejects OpenSSL there until the proposed `openssl3` fix is released.
+so the package rejects OpenSSL there until [xmake-io/xmake-repo#11401](https://github.com/xmake-io/xmake-repo/pull/11401)
+is merged. AWS-LC (`crypto = "aws-lc"`) is not affected.
 
 ### Earlier releases
 
