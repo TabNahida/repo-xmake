@@ -71,6 +71,10 @@ package("pace")
     add_configs("profiling", {description = "Intrusive per-thread stage timings.", default = false, type = "boolean"})
 
     on_load(function (package)
+        if not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():le("1.0.0-beta.2")
+            and package:is_plat("android", "iphoneos") then
+            raise("package(pace): Android and iOS need a PACE release after 1.0.0-beta.2")
+        end
         if release_0x(package) then
             for _, name in ipairs({"proxy", "socks5_gssapi"}) do
                 assert(not package:config(name), "package(pace): " .. name .. " requires PACE 1.0")
@@ -242,21 +246,25 @@ package("pace")
         end
         if proxy and package:config("socks5_gssapi") then
             package:add("defines", "PACE_HAS_SOCKS5_GSSAPI")
-            if package:is_plat("macosx") then package:add("frameworks", "GSS")
+            if package:is_plat("macosx", "iphoneos") then package:add("frameworks", "GSS")
             elseif package:is_plat("windows", "mingw") then package:add("syslinks", "secur32")
             elseif package:is_plat("bsd") then package:add("syslinks", "gssapi")
+            elseif package:is_plat("android") then raise("package(pace): socks5_gssapi is not available on Android")
             else package:add("syslinks", "gssapi_krb5") end
         end
         if package:config("profiling") then
             package:add("defines", "PACE_ENABLE_PROFILING")
         end
 
-        if package:is_plat("macosx") then
+        if package:is_plat("macosx", "iphoneos") then
             if crypto then
                 package:add("frameworks", "Security", "CoreFoundation")
             end
-            if enabled.dns then
+            if enabled.dns and package:is_plat("macosx") then
                 package:add("frameworks", "SystemConfiguration", "CoreFoundation")
+            end
+            if enabled.dns and not legacy then
+                package:add("syslinks", "resolv")
             end
         end
         if package:is_plat("windows", "mingw") then
@@ -268,7 +276,8 @@ package("pace")
             end
             package:add("syslinks", "ws2_32", "bcrypt")
             package:add("defines", "WIN32_LEAN_AND_MEAN", "NOMINMAX", "_WIN32_WINNT=0x0A00")
-        else
+        elseif not package:is_plat("android") then
+            -- Bionic's libc includes the threads API; the NDK has no separate libpthread.
             package:add("syslinks", "pthread")
         end
     end)
@@ -297,7 +306,7 @@ package("pace")
         return info
     end)
 
-    on_install("linux", "macosx", "bsd", "windows", "mingw", function (package)
+    on_install("linux", "macosx", "bsd", "windows", "mingw", "android", "iphoneos", function (package)
         if release_0x(package) then
             local configs = {cxxstandard = package:config("cxxstandard"), tests = false, examples = false, benchmarks = false,
                              components = false, scaling = false}
