@@ -49,6 +49,7 @@ client are enabled by default:
 | `uring` | `false` | Linux io_uring socket backend |
 | `modules` | `false` | C++ named modules (`import pace;`) |
 | `profiling` | `false` | Intrusive per-thread stage timings |
+| `cxxstandard` | `"cxx20"` | `"cxx20"`, `"cxx23"` or `"cxxlatest"`; build PACE with the standard your application uses |
 
 `add_packages("pace")` supplies the include path, the `PACE_HAS_<MODULE>` definitions, the libraries in link order
 and the system libraries. See PACE's

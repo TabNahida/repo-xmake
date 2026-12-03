@@ -49,6 +49,7 @@ package("pace")
     end
 
     add_configs("shared", {description = "Build shared libraries.", default = false, type = "boolean", readonly = true})
+    add_configs("cxxstandard", {description = "C++ standard to build PACE with; match the consumer's.", default = "cxx20", values = {"cxx20", "cxx23", "cxxlatest"}})
     add_configs("http_client", {description = "Unified client for the enabled HTTP protocols.", default = true, type = "boolean"})
     add_configs("http1", {description = "HTTP/1.0 and HTTP/1.1, including the gateway services.", default = true, type = "boolean"})
     add_configs("websocket", {description = "WebSocket.", default = true, type = "boolean"})
@@ -298,7 +299,7 @@ package("pace")
 
     on_install("linux", "macosx", "bsd", "windows", "mingw", function (package)
         if release_0x(package) then
-            local configs = {cxxstandard = "cxx20", tests = false, examples = false, benchmarks = false,
+            local configs = {cxxstandard = package:config("cxxstandard"), tests = false, examples = false, benchmarks = false,
                              components = false, scaling = false}
             for _, name in ipairs({"http1", "websocket", "tls", "dns", "quic", "http2", "http3", "profiling"}) do
                 configs[name] = package:config(name)
@@ -316,7 +317,7 @@ package("pace")
             return
         end
         local configs = {
-            cxxstandard = "cxx20",
+            cxxstandard = package:config("cxxstandard"),
             tests = false,
             examples = false,
             benchmarks = false,
