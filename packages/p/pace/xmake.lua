@@ -65,7 +65,7 @@ package("pace")
     add_configs("http3", {description = "HTTP/3.", default = false, type = "boolean"})
     add_configs("http3_backend", {description = "HTTP/3 engine.", default = "", values = {"", "native", "nghttp3"}})
     add_configs("crypto", {description = "Cryptographic provider.", default = "openssl", values = {"openssl", "aws-lc"}})
-    add_configs("certificate_compression", {description = "Native TLS 1.3 certificate compression codec.", default = "none", values = {"none", "zlib", "brotli"}})
+    add_configs("certificate_compression", {description = "Native TLS 1.3 certificate compression codecs: none, or zlib, brotli and zstd separated by commas in the server's order of preference.", default = "none"})
     add_configs("uring", {description = "Linux io_uring socket backend.", default = false, type = "boolean"})
     add_configs("modules", {description = "The C++20 named module (import pace).", default = false, type = "boolean"})
     add_configs("profiling", {description = "Intrusive per-thread stage timings.", default = false, type = "boolean"})
@@ -195,11 +195,18 @@ package("pace")
             package:add("deps", "liburing 2.12")
             package:add("defines", "PACE_HAS_IO_URING")
         end
-        local codec = package:config("certificate_compression")
-        if (native_tls or (not legacy and tls)) and codec == "zlib" then
-            package:add("deps", "zlib v1.3.2")
-        elseif (native_tls or (not legacy and tls)) and codec == "brotli" then
-            package:add("deps", "brotli v1.2.1")
+        local compression = package:config("certificate_compression")
+        if (native_tls or (not legacy and tls)) and compression ~= "none" then
+            local versions = {zlib = "zlib v1.3.2", brotli = "brotli v1.2.1", zstd = "zstd v1.5.7"}
+            local codecs = compression:split(",", {plain = true})
+            -- Releases through beta.2 build a single zlib or brotli codec.
+            local single = not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():le("1.0.0-beta.2")
+            assert(not single or (#codecs == 1 and codecs[1] ~= "zstd"),
+                   "package(pace): several certificate compression codecs or zstd need a PACE release after 1.0.0-beta.2")
+            for _, codec in ipairs(codecs) do
+                assert(versions[codec], "package(pace): certificate_compression takes none or a comma-separated list of zlib, brotli and zstd")
+                package:add("deps", versions[codec])
+            end
         end
 
         -- Dependents before their dependencies, as xmake/targets.lua links them.
