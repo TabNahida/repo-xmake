@@ -19,6 +19,12 @@ local function provider_name(package)
     return package:config("crypto") == "aws-lc" and "aws-lc" or "openssl3"
 end
 
+-- Outside MSVC, xmake's openssl3 recipe passes its own CFLAGS to Configure and make, replacing OpenSSL's default -O3.
+-- Without this, OpenSSL's C code (X25519, the EVP layer, providers) runs unoptimized.
+local function openssl_configs(package)
+    return not package:is_plat("windows") and {cflags = "-O3"} or nil
+end
+
 local function selected_quic_backend(package)
     local value = package:config("quic_backend")
     return (value == "auto") and "" or value
@@ -101,7 +107,7 @@ package("pace")
                 raise("package(pace): TLS on Windows ARM64 requires PACE 1.0 or newer")
             end
             if package:config("tls") or quic then
-                package:add("deps", "openssl3 3.5.7")
+                package:add("deps", "openssl3 3.5.7", {configs = openssl_configs(package)})
             end
             local modern = package:version():ge("0.6.0")
             if package:config("modules") then
@@ -176,7 +182,11 @@ package("pace")
         if crypto or quic then
             local provider = provider_name(package)
             local settings = {private = not legacy}
-            if provider ~= "openssl3" then settings.system = false end
+            if provider ~= "openssl3" then
+                settings.system = false
+            else
+                settings.configs = openssl_configs(package)
+            end
             local version = provider == "aws-lc" and " v5.12.0" or " 3.5.7"
             package:add("deps", provider .. version, settings)
         end
