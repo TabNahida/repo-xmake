@@ -15,8 +15,14 @@ local function legacy_version(package)
     return not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():le("1.0.0-beta.1")
 end
 
+-- Releases from 1.1.0 on, the checkout override and version-less (git branch) builds: WebTransport and OpenSSL 4.
+local function since_1_1(package)
+    return os.getenv("PACE_PACKAGE_SOURCEDIR") or not package:version() or package:version():ge("1.1.0")
+end
+
 local function provider_name(package)
-    return package:config("crypto") == "aws-lc" and "aws-lc" or "openssl3"
+    local crypto = package:config("crypto")
+    return (crypto == "aws-lc" or crypto == "openssl4") and crypto or "openssl3"
 end
 
 -- Outside MSVC, xmake's openssl3 recipe passes its own CFLAGS to Configure and make, replacing OpenSSL's default -O3.
@@ -73,8 +79,9 @@ package("pace")
     add_configs("http2", {description = "HTTP/2.", default = false, type = "boolean"})
     add_configs("http2_backend", {description = "HTTP/2 engine.", default = "", values = {"", "native", "nghttp2"}})
     add_configs("http3", {description = "HTTP/3.", default = false, type = "boolean"})
+    add_configs("webtransport", {description = "WebTransport over HTTP/3 when http3 is enabled (PACE 1.1.0 and newer).", default = true, type = "boolean"})
     add_configs("http3_backend", {description = "HTTP/3 engine.", default = "", values = {"", "native", "nghttp3"}})
-    add_configs("crypto", {description = "Cryptographic provider.", default = "openssl", values = {"openssl", "aws-lc"}})
+    add_configs("crypto", {description = "Cryptographic provider; openssl4 needs PACE 1.1.0 and newer.", default = "openssl", values = {"openssl", "openssl4", "aws-lc"}})
     add_configs("certificate_compression", {description = "Native TLS 1.3 certificate compression codecs: none, or zlib, brotli and zstd separated by commas in the server's order of preference.", default = "none"})
     add_configs("uring", {description = "Linux io_uring socket backend.", default = false, type = "boolean"})
     add_configs("modules", {description = "The C++20 named module (import pace).", default = false, type = "boolean"})
@@ -167,6 +174,13 @@ package("pace")
             end
         end
         if quic_backend == "" then quic_backend = "ngtcp2" end
+        if package:config("crypto") == "openssl4" then
+            assert(since_1_1(package), "package(pace): crypto = openssl4 requires PACE 1.1.0 or newer")
+            -- xmake-repo's openssl4 recipe lacks the Windows ARM64 stack-probe correction of openssl3; PACE refuses it too.
+            if package:is_plat("windows") and package:is_arch("arm64") then
+                raise("package(pace): crypto = openssl4 is not supported on Windows ARM64; use openssl or aws-lc")
+            end
+        end
         local native_quic = quic and (not legacy or quic_backend == "native")
         local native_tls = legacy and (package:config("native_tls") == true or native_quic)
         local tls = package:config("tls") or (not legacy and quic)
@@ -183,12 +197,13 @@ package("pace")
         if crypto or quic then
             local provider = provider_name(package)
             local settings = {private = not legacy}
-            if provider ~= "openssl3" then
+            if provider == "aws-lc" then
                 settings.system = false
-            else
+            elseif provider == "openssl3" then
                 settings.configs = openssl_configs(package)
             end
-            local version = provider == "aws-lc" and " v5.12.0" or " 3.5.7"
+            -- xmake-repo's openssl4 recipe keeps OpenSSL's -O3 itself.
+            local version = ({["aws-lc"] = " v5.12.0", openssl4 = " 4.0.3"})[provider] or " 3.5.7"
             package:add("deps", provider .. version, settings)
         end
         if quic and not native_quic and (quic_backend == "ngtcp2" or native_tls) then
@@ -224,6 +239,7 @@ package("pace")
         local enabled = {
             module = package:config("modules"),
             http_client = not alpha5 and package:config("http_client") and (package:config("http1") or package:config("http2") or package:config("http3")),
+            webtransport = since_1_1(package) and package:config("webtransport") and package:config("http3"),
             http3 = package:config("http3"),
             http2 = package:config("http2"),
             http1 = package:config("http1"),
@@ -236,8 +252,8 @@ package("pace")
             tls_native = native_tls,
             crypto = crypto,
         }
-        for _, name in ipairs({"module", "http_client", "websocket", "http1", "dns_encrypted", "proxy", "http3", "http2", "quic", "dns", "tls",
-                               "tls_native", "crypto"}) do
+        for _, name in ipairs({"module", "http_client", "websocket", "http1", "dns_encrypted", "webtransport", "proxy", "http3", "http2",
+                               "quic", "dns", "tls", "tls_native", "crypto"}) do
             if enabled[name] then
                 package:add("links", "pace_" .. name)
                 if name == "tls_native" then
@@ -353,6 +369,9 @@ package("pace")
         for _, name in ipairs({"http1", "websocket", "tls", "dns", "quic", "http2", "http3", "crypto",
                                "certificate_compression", "uring", "modules", "profiling"}) do
             configs[name] = package:config(name)
+        end
+        if since_1_1(package) then
+            configs.webtransport = package:config("webtransport")
         end
         local legacy = legacy_version(package)
         if not legacy or package:version():gt("1.0.0-alpha.5") then
