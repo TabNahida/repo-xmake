@@ -15,7 +15,8 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 ## PACE
 
 [PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
-package recipe for every release: `0.1.0` to `0.6.1`, and the 1.0 pre-releases from `1.0.0-alpha.5`.
+package recipe for PACE, including the 1.1 release candidate. To try it, use `add_requires("pace 1.1.0-rc.1",
+{configs = {http3 = true}})` with the repository below.
 Use xmake 2.9.8 or newer and a C++20 compiler:
 
 ```lua
@@ -44,7 +45,8 @@ client are enabled by default:
 | `quic` | `false` | QUIC, enables PACE TLS |
 | `http2` | `false` | HTTP/2 |
 | `http3` | `false` | HTTP/3, enables QUIC |
-| `crypto` | `"openssl"` | `"openssl"` or `"aws-lc"` |
+| `webtransport` | `true` | WebTransport when HTTP/3 is enabled, starting with 1.1.0-rc.1 |
+| `crypto` | `"openssl"` | `"openssl"`, `"aws-lc"` or `"openssl4"` (from 1.1.0-rc.1, except Windows ARM64) |
 | `certificate_compression` | `"none"` | `"zlib"` or `"brotli"` for TLS 1.3 |
 | `uring` | `false` | Linux io_uring socket backend |
 | `modules` | `false` | C++ named modules (`import pace;`) |

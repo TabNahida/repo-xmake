@@ -15,9 +15,9 @@ local function legacy_version(package)
     return not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():le("1.0.0-beta.1")
 end
 
--- Releases from 1.1.0 on, the checkout override and version-less (git branch) builds: WebTransport and OpenSSL 4.
+-- Releases from 1.1.0-rc.1 on, the checkout override and version-less (git branch) builds: WebTransport and OpenSSL 4.
 local function since_1_1(package)
-    return os.getenv("PACE_PACKAGE_SOURCEDIR") or not package:version() or package:version():ge("1.1.0")
+    return os.getenv("PACE_PACKAGE_SOURCEDIR") or not package:version() or package:version():ge("1.1.0-rc.1")
 end
 
 local function provider_name(package)
@@ -52,6 +52,7 @@ package("pace")
     add_versions("1.0.0-beta.3", "e508ecaf8d99662ee93ec6c55cc980ba4fff16596001e385fbe2463af62219e9")
     add_versions("1.0.0-rc.1", "4d300aa10e3cbff71b0a9ce33dda4ad646053378cddc303c17bb2380c0f5ce24")
     add_versions("1.0.0", "0af1f0854d74e16d176fce65557fb277d59b07105288b61ebbd84a18f24fa1c0")
+    add_versions("1.1.0-rc.1", "71b4e7b1df5d8639eba997098b8dbfc6a50689f751dc97c6b64c63bff0ad1a21")
 
     -- CI installs the checked-out commit instead of a published version.
     if os.getenv("PACE_PACKAGE_SOURCEDIR") then
@@ -73,9 +74,9 @@ package("pace")
     add_configs("http2", {description = "HTTP/2.", default = false, type = "boolean"})
     add_configs("http2_backend", {description = "HTTP/2 engine.", default = "", values = {"", "native", "nghttp2"}})
     add_configs("http3", {description = "HTTP/3.", default = false, type = "boolean"})
-    add_configs("webtransport", {description = "WebTransport over HTTP/3 when http3 is enabled (PACE 1.1.0 and newer).", default = true, type = "boolean"})
+    add_configs("webtransport", {description = "WebTransport over HTTP/3 when http3 is enabled (PACE 1.1.0-rc.1 and newer).", default = true, type = "boolean"})
     add_configs("http3_backend", {description = "HTTP/3 engine.", default = "", values = {"", "native", "nghttp3"}})
-    add_configs("crypto", {description = "Cryptographic provider; openssl4 needs PACE 1.1.0 and newer.", default = "openssl", values = {"openssl", "openssl4", "aws-lc"}})
+    add_configs("crypto", {description = "Cryptographic provider; openssl4 needs PACE 1.1.0-rc.1 and newer.", default = "openssl", values = {"openssl", "openssl4", "aws-lc"}})
     add_configs("certificate_compression", {description = "Native TLS 1.3 certificate compression codecs: none, or zlib, brotli and zstd separated by commas in the server's order of preference.", default = "none"})
     add_configs("uring", {description = "Linux io_uring socket backend.", default = false, type = "boolean"})
     add_configs("modules", {description = "The C++20 named module (import pace).", default = false, type = "boolean"})
@@ -169,7 +170,7 @@ package("pace")
         end
         if quic_backend == "" then quic_backend = "ngtcp2" end
         if package:config("crypto") == "openssl4" then
-            assert(since_1_1(package), "package(pace): crypto = openssl4 requires PACE 1.1.0 or newer")
+            assert(since_1_1(package), "package(pace): crypto = openssl4 requires PACE 1.1.0-rc.1 or newer")
             -- xmake-repo's openssl4 recipe lacks the Windows ARM64 stack-probe correction of openssl3; PACE refuses it too.
             if package:is_plat("windows") and package:is_arch("arm64") then
                 raise("package(pace): crypto = openssl4 is not supported on Windows ARM64; use openssl or aws-lc")
