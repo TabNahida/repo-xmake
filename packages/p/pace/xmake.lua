@@ -82,13 +82,13 @@ package("pace")
     add_configs("uring", {description = "Linux io_uring socket backend.", default = false, type = "boolean"})
     add_configs("modules", {description = "The C++20 named module (import pace).", default = false, type = "boolean"})
     add_configs("resource_profile", {description = "Default reactor resource profile (PACE 1.2).", default = "throughput",
-                                     values = {"throughput", "low-memory", "low-power", "balanced"}})
+                                     values = {"throughput", "low-memory", "low-cpu", "balanced"}})
     add_configs("profiling", {description = "Intrusive per-thread stage timings.", default = false, type = "boolean"})
 
     on_load(function (package)
         if package:config("resource_profile") ~= "throughput" and not os.getenv("PACE_PACKAGE_SOURCEDIR")
             and package:version() and package:version():lt("1.2.0-alpha.1") then
-            raise("package(pace): low-memory, low-power and balanced need PACE 1.2")
+            raise("package(pace): low-memory, low-cpu and balanced need PACE 1.2")
         end
         if not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():le("1.0.0-beta.2")
             and package:is_plat("android", "iphoneos") then
