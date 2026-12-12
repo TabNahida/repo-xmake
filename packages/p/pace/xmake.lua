@@ -83,9 +83,15 @@ package("pace")
     add_configs("certificate_compression", {description = "Native TLS 1.3 certificate compression codecs: none, or zlib, brotli and zstd separated by commas in the server's order of preference.", default = "none"})
     add_configs("uring", {description = "Linux io_uring socket backend.", default = false, type = "boolean"})
     add_configs("modules", {description = "The C++20 named module (import pace).", default = false, type = "boolean"})
+    add_configs("resource_profile", {description = "Default reactor resource profile (PACE 1.2).", default = "throughput",
+                                     values = {"throughput", "low-memory", "low-cpu", "balanced"}})
     add_configs("profiling", {description = "Intrusive per-thread stage timings.", default = false, type = "boolean"})
 
     on_load(function (package)
+        if package:config("resource_profile") ~= "throughput" and not os.getenv("PACE_PACKAGE_SOURCEDIR")
+            and package:version() and package:version():lt("1.2.0-alpha.1") then
+            raise("package(pace): low-memory, low-cpu and balanced need PACE 1.2")
+        end
         if not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():le("1.0.0-beta.2")
             and package:is_plat("android", "iphoneos") then
             raise("package(pace): Android and iOS need a PACE release after 1.0.0-beta.2")
@@ -364,6 +370,10 @@ package("pace")
         for _, name in ipairs({"http1", "websocket", "tls", "dns", "quic", "http2", "http3", "crypto",
                                "certificate_compression", "uring", "modules", "profiling"}) do
             configs[name] = package:config(name)
+        end
+        -- Older releases have the throughput defaults and do not recognize the new option.
+        if package:config("resource_profile") ~= "throughput" then
+            configs.resource_profile = package:config("resource_profile")
         end
         if since_1_1(package) then
             configs.webtransport = package:config("webtransport")
