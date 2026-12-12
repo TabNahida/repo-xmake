@@ -15,13 +15,12 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 ## PACE
 
 [PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
-package recipe for PACE, including the 1.1 release candidate. To try it, use `add_requires("pace 1.1.0-rc.1",
-{configs = {http3 = true}})` with the repository below.
+package recipe for PACE releases, including 1.1.0.
 Use xmake 2.9.8 or newer and a C++20 compiler:
 
 ```lua
 add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
-add_requires("pace", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
+add_requires("pace 1.1.0", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
 
 target("app")
     set_kind("binary")
