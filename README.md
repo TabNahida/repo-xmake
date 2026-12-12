@@ -49,6 +49,7 @@ client are enabled by default:
 | `certificate_compression` | `"none"` | `"zlib"` or `"brotli"` for TLS 1.3 |
 | `uring` | `false` | Linux io_uring socket backend |
 | `modules` | `false` | C++ named modules (`import pace;`) |
+| `resource_profile` | `"throughput"` | PACE 1.2 also accepts `"low-memory"` and `"low-power"`. Each context can override this default. |
 | `profiling` | `false` | Intrusive per-thread stage timings |
 | `cxxstandard` | `"cxx20"` | `"cxx20"`, `"cxx23"` or `"cxxlatest"`; build PACE with the standard your application uses |
 
