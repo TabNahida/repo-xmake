@@ -58,6 +58,7 @@ package("pace")
     add_versions("1.1.2", "10fadb11b3fce13304a962310b0d75850e846c8565647e6fd5a11dae5089ff87")
     add_versions("1.2.0", "35f573d0ea81500ea2184956e7aa5135a5b79a0e682731839516909583f85e3b")
     add_versions("1.2.1", "59435a5fa60ce23c58f2eff9d710206ec1861f7665eedfa32f37e288b5248db2")
+    add_versions("1.2.2", "1da36ad66257f12a5364a6cde17ef433f0b60f3143c984b0810b1e0d0a6d2645")
 
     -- CI installs the checked-out commit instead of a published version.
     if os.getenv("PACE_PACKAGE_SOURCEDIR") then
