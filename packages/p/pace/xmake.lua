@@ -60,6 +60,7 @@ package("pace")
     add_versions("1.2.1", "59435a5fa60ce23c58f2eff9d710206ec1861f7665eedfa32f37e288b5248db2")
     add_versions("1.2.2", "1da36ad66257f12a5364a6cde17ef433f0b60f3143c984b0810b1e0d0a6d2645")
     add_versions("1.2.3", "83e801414fb58451d5af3d64307bb7368057cdb9ed003b23d9924715a4b6ef98")
+    add_versions("1.3.0", "281e2d94804ecbaf5d610cf5c07970afdfa14eb71691f90c3b2028e9194473e5")
 
     -- CI installs the checked-out commit instead of a published version.
     if os.getenv("PACE_PACKAGE_SOURCEDIR") then
@@ -74,6 +75,8 @@ package("pace")
     add_configs("tls", {description = "TLS streams over the selected crypto provider.", default = false, type = "boolean"})
     add_configs("native_tls", {description = "Historical TLS option (through beta.1). Use tls with current PACE.", default = ""})
     add_configs("dns", {description = "Native asynchronous DNS resolver.", default = false, type = "boolean"})
+    add_configs("p2p", {description = "Enable standalone UDP ICE, TURN/UDP and direct TCP peers (PACE >= 1.3.0).", default = false, type = "boolean"})
+    add_configs("webrtc", {description = "Enable experimental WebRTC DataChannels with P2P and DNS (PACE >= 1.3.0).", default = false, type = "boolean"})
     add_configs("proxy", {description = "SOCKS5 and outbound proxy chains.", default = false, type = "boolean"})
     add_configs("socks5_gssapi", {description = "SOCKS5 GSS-API.", default = false, type = "boolean"})
     add_configs("quic", {description = "QUIC (http3 enables it too).", default = false, type = "boolean"})
@@ -83,6 +86,7 @@ package("pace")
     add_configs("http3", {description = "HTTP/3.", default = false, type = "boolean"})
     add_configs("webtransport", {description = "WebTransport over HTTP/3 when http3 is enabled (PACE 1.1.0-rc.1 and newer).", default = true, type = "boolean"})
     add_configs("http3_backend", {description = "HTTP/3 engine.", default = "", values = {"", "native", "nghttp3"}})
+    add_configs("mldsa_backend", {description = "Provider for deterministic ML-DSA-65 signing (PACE >= 1.3.0).", default = "native", values = {"native", "botan"}})
     add_configs("crypto", {description = "Cryptographic provider; openssl4 needs PACE 1.1.0-rc.1 and newer.", default = "openssl", values = {"openssl", "openssl4", "aws-lc"}})
     add_configs("certificate_compression", {description = "Native TLS 1.3 certificate compression codecs: none, or zlib, brotli and zstd separated by commas in the server's order of preference.", default = "none"})
     add_configs("uring", {description = "Linux io_uring socket backend.", default = false, type = "boolean"})
@@ -92,6 +96,12 @@ package("pace")
     add_configs("profiling", {description = "Intrusive per-thread stage timings.", default = false, type = "boolean"})
 
     on_load(function (package)
+        local webrtc = package:config("webrtc")
+        local p2p = package:config("p2p") or webrtc
+        local botan = package:config("mldsa_backend") == "botan"
+        if (p2p or botan) and not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():lt("1.3.0") then
+            raise("package(pace): p2p, webrtc and mldsa_backend = botan require PACE >= 1.3.0")
+        end
         if package:config("resource_profile") ~= "throughput" and not os.getenv("PACE_PACKAGE_SOURCEDIR")
             and package:version() and package:version():lt("1.2.0-alpha.1") then
             raise("package(pace): low-memory, low-cpu and balanced need PACE 1.2")
@@ -192,7 +202,7 @@ package("pace")
         local native_quic = quic and (not legacy or quic_backend == "native")
         local native_tls = legacy and (package:config("native_tls") == true or native_quic)
         local tls = package:config("tls") or (not legacy and quic)
-        local crypto = tls or native_tls
+        local crypto = tls or native_tls or p2p
         if quic and not native_quic then
             if package:is_plat("windows", "mingw") then
                 raise("package(pace): ngtcp2 and OpenSSL QUIC need a POSIX platform; set quic_backend = \"native\"")
@@ -202,6 +212,10 @@ package("pace")
             end
         end
 
+        if botan then
+            assert(crypto, "package(pace): mldsa_backend = botan requires TLS, QUIC, P2P or WebRTC")
+            package:add("deps", "pace-botan 3.14.0", {system = false, configs = {minimal = true, modules = {"ml_dsa", "system_rng", "hex"}}})
+        end
         if crypto or quic then
             local provider = provider_name(package)
             local settings = {private = not legacy}
@@ -252,13 +266,15 @@ package("pace")
             quic = quic,
             dns_encrypted = package:config("dns") and (native_tls or (not legacy and tls)),
             proxy = proxy,
-            dns = package:config("dns") or proxy,
+            webrtc = webrtc,
+            p2p = p2p,
+            dns = package:config("dns") or proxy or webrtc,
             tls = tls,
             tls_native = native_tls,
             crypto = crypto,
         }
         for _, name in ipairs({"module", "http_client", "websocket", "http1", "dns_encrypted", "webtransport", "proxy", "http3", "http2",
-                               "quic", "dns", "tls", "tls_native", "crypto"}) do
+                               "quic", "webrtc", "p2p", "dns", "tls", "tls_native", "crypto"}) do
             if enabled[name] then
                 package:add("links", "pace_" .. name)
                 if name == "tls_native" then
@@ -400,6 +416,9 @@ package("pace")
                 end
             end
         end
+        if package:config("p2p") then configs.p2p = true end
+        if package:config("webrtc") then configs.webrtc = true end
+        if package:config("mldsa_backend") == "botan" then configs.mldsa_backend = "botan" end
         import("package.tools.xmake").install(package, configs)
     end)
 
@@ -447,6 +466,13 @@ package("pace")
             #ifdef PACE_HAS_HTTP1
                 pace::http::app app;
                 app.get("/", [] { return pace::http::text("ok"); });
+            #endif
+            #ifdef PACE_HAS_P2P
+                (void)pace::p2p::make_credentials();
+            #endif
+            #ifdef PACE_HAS_WEBRTC
+                const std::byte der[]{std::byte{1}};
+                (void)pace::webrtc::certificate_fingerprint(der);
             #endif
             #ifdef PACE_HAS_QUIC
                 ]] .. quic_check .. "\n" .. [[

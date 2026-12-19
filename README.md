@@ -15,12 +15,12 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 ## PACE
 
 [PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
-package recipe for PACE releases, including 1.2.3.
+package recipe for PACE releases, including 1.3.0.
 Use xmake 2.9.8 or newer and a C++20 compiler:
 
 ```lua
 add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
-add_requires("pace 1.2.3", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
+add_requires("pace 1.3.0", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
 
 target("app")
     set_kind("binary")
@@ -28,6 +28,11 @@ target("app")
     add_files("src/*.cpp")
     add_packages("pace")
 ```
+
+For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.0/docs/tutorial/20-peers.md), use
+`add_requires("pace 1.3.0", {configs = {webrtc = true}})`. The new peer options and optional Botan
+supplement require PACE 1.3.0 or later. Rebuild consumers when upgrading from 1.2.
+The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.0) is distributed separately.
 
 Each module is a config. The runtime, TCP and UDP are always included; HTTP/1.1, WebSocket and the unified HTTP
 client are enabled by default:
@@ -39,6 +44,9 @@ client are enabled by default:
 | `websocket` | `true` | WebSocket |
 | `tls` | `false` | PACE TLS 1.2/1.3 and ECH |
 | `dns` | `false` | Native asynchronous DNS |
+| `p2p` | `false` | Standalone UDP ICE, TURN/UDP and direct TCP. Raw payloads are plaintext. |
+| `webrtc` | `false` | Experimental WebRTC DataChannels. Enables P2P and DNS. |
+| `mldsa_backend` | `"native"` | Choose `"botan"` for deterministic ML-DSA-65 signing with the selected crypto provider. Requires TLS, QUIC, P2P or WebRTC. |
 | `proxy` | `false` | SOCKS5 server and outbound proxy chains, enables DNS |
 | `socks5_gssapi` | `false` | Enables the proxy with system Kerberos GSS-API or SSPI |
 | `quic` | `false` | QUIC, enables PACE TLS |
