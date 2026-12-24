@@ -15,12 +15,12 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 ## PACE
 
 [PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
-package recipe for PACE releases, including 1.3.0.
+package recipe for PACE releases, including 1.3.2.
 Use xmake 2.9.8 or newer and a C++20 compiler:
 
 ```lua
 add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
-add_requires("pace 1.3.0", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
+add_requires("pace 1.3.2", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
 
 target("app")
     set_kind("binary")
@@ -29,10 +29,10 @@ target("app")
     add_packages("pace")
 ```
 
-For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.0/docs/tutorial/20-peers.md), use
-`add_requires("pace 1.3.0", {configs = {webrtc = true}})`. The new peer options and optional Botan
+For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.2/docs/tutorial/20-peers.md), use
+`add_requires("pace 1.3.2", {configs = {webrtc = true}})`. The peer options and optional Botan
 supplement require PACE 1.3.0 or later. Rebuild consumers when upgrading from 1.2.
-The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.0) is distributed separately.
+The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.2) is distributed separately.
 
 Each module is a config. The runtime, TCP and UDP are always included; HTTP/1.1, WebSocket and the unified HTTP
 client are enabled by default:
