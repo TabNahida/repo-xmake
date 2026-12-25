@@ -63,6 +63,7 @@ package("pace")
     add_versions("1.3.0", "8690ab445d206eb8ac7a857412cdfe1345d05a95c3ae7eebb5303bbeb6f05e21")
     add_versions("1.3.1", "60a009e93f842707dc9d1834d528fb8fea7e238b54ec3f24176d6667aa59696a")
     add_versions("1.3.2", "539b424a531dc518dd4e1586ea92e696a9f0b741e309bf80215c1d6b098e4f5a")
+    add_versions("1.3.3", "1728ec18ebe232e26c8fcb35ed6f80149dc0c88477555bcd3cdd847df6f76ef5")
 
     -- CI installs the checked-out commit instead of a published version.
     if os.getenv("PACE_PACKAGE_SOURCEDIR") then
@@ -72,6 +73,7 @@ package("pace")
     add_configs("shared", {description = "Build shared libraries.", default = false, type = "boolean", readonly = true})
     add_configs("cxxstandard", {description = "C++ standard to build PACE with; match the consumer's.", default = "cxx20", values = {"cxx20", "cxx23", "cxxlatest"}})
     add_configs("http_client", {description = "Unified client for the enabled HTTP protocols.", default = true, type = "boolean"})
+    add_configs("http_regex", {description = "RE2 HTTP routes and inline path constraints (PACE >= 1.3.3).", default = false, type = "boolean"})
     add_configs("http1", {description = "HTTP/1.0 and HTTP/1.1, including the gateway services.", default = true, type = "boolean"})
     add_configs("websocket", {description = "WebSocket.", default = true, type = "boolean"})
     add_configs("tls", {description = "TLS streams over the selected crypto provider.", default = false, type = "boolean"})
@@ -98,6 +100,13 @@ package("pace")
     add_configs("profiling", {description = "Intrusive per-thread stage timings.", default = false, type = "boolean"})
 
     on_load(function (package)
+        if package:config("http_regex") then
+            if not os.getenv("PACE_PACKAGE_SOURCEDIR") and package:version() and package:version():lt("1.3.3") then
+                raise("package(pace): http_regex requires PACE >= 1.3.3")
+            end
+            package:add("deps", "re2 2026.12.08", {system = false})
+            package:add("defines", "PACE_HAS_HTTP_REGEX")
+        end
         local webrtc = package:config("webrtc")
         local p2p = package:config("p2p") or webrtc
         local botan = package:config("mldsa_backend") == "botan"
@@ -418,6 +427,7 @@ package("pace")
                 end
             end
         end
+        if package:config("http_regex") then configs.http_regex = true end
         if package:config("p2p") then configs.p2p = true end
         if package:config("webrtc") then configs.webrtc = true end
         if package:config("mldsa_backend") == "botan" then configs.mldsa_backend = "botan" end
@@ -458,6 +468,19 @@ package("pace")
                 }
             ]]):format(prefix, gateway, prefix, prefix)}, {configs = {languages = "c++20"}}))
             return
+        end
+        if package:config("http_regex") then
+            assert(package:check_cxxsnippets({routes = [[
+                #ifndef PACE_HAS_HTTP_REGEX
+                #error Missing public HTTP regex definition
+                #endif
+                void test() {
+                    pace::http::router routes;
+                    auto ok = [] { return pace::http::response{}; };
+                    routes.get("/users/{id:[0-9]{2,4}}", ok);
+                    routes.get_regex("/users/([0-9]+)", ok);
+                }
+            ]]}, {configs = {languages = "c++20"}, includes = "pace/http/router.hpp"}))
         end
         local quic_check = legacy_version(package) and
             "pace::io_context io; pace::quic::context config; pace::quic::connection quic(io, config);" or

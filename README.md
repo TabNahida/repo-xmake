@@ -15,12 +15,12 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 ## PACE
 
 [PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
-package recipe for PACE releases, including 1.3.2.
+package recipe for PACE releases, including 1.3.3.
 Use xmake 2.9.8 or newer and a C++20 compiler:
 
 ```lua
 add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
-add_requires("pace 1.3.2", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
+add_requires("pace 1.3.3", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
 
 target("app")
     set_kind("binary")
@@ -29,10 +29,18 @@ target("app")
     add_packages("pace")
 ```
 
-For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.2/docs/tutorial/20-peers.md), use
-`add_requires("pace 1.3.2", {configs = {webrtc = true}})`. The peer options and optional Botan
-supplement require PACE 1.3.0 or later. Rebuild consumers when upgrading from 1.2.
-The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.2) is distributed separately.
+For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.3/docs/tutorial/20-peers.md), use
+`add_requires("pace 1.3.3", {configs = {webrtc = true}})`. The peer options and optional Botan
+supplement require PACE 1.3.0 or later. Rebuild HTTP consumers when upgrading to 1.3.3 because the request and router layouts changed.
+The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.3) is distributed separately.
+
+[Named segments and wildcards](https://github.com/TabNahida/PACE/blob/v1.3.3/docs/reference/http/router.md)
+such as `/users/:id` and `/files/*` work by default. For inline constraints such as
+`/users/{id:[0-9]{2,4}}` and explicit `get_regex` routes, enable RE2 in the PACE requirement:
+
+```lua
+add_requires("pace 1.3.3", {configs = {http_regex = true}})
+```
 
 Each module is a config. The runtime, TCP and UDP are always included; HTTP/1.1, WebSocket and the unified HTTP
 client are enabled by default:
@@ -40,6 +48,7 @@ client are enabled by default:
 | Config | Default | Effect |
 |:--|:--|:--|
 | `http_client` | `true` | Unified URL calls and per-origin pooling when any HTTP protocol is enabled |
+| `http_regex` | `false` | RE2 routes and inline constraints. Adds RE2 and exports `PACE_HAS_HTTP_REGEX` for PACE 1.3.3 and newer. |
 | `http1` | `true` | HTTP/1.0 and HTTP/1.1, `http::app` and the gateway services |
 | `websocket` | `true` | WebSocket |
 | `tls` | `false` | PACE TLS 1.2/1.3 and ECH |
