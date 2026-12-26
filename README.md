@@ -15,12 +15,12 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 ## PACE
 
 [PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
-package recipe for PACE releases, including 1.3.3.
-Use xmake 2.9.8 or newer and a C++20 compiler:
+package recipe for PACE releases, including 1.3.4.
+Use xmake 2.9.8 or newer and a C++20 compiler.
 
 ```lua
 add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
-add_requires("pace 1.3.3", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
+add_requires("pace 1.3.4", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
 
 target("app")
     set_kind("binary")
@@ -29,21 +29,29 @@ target("app")
     add_packages("pace")
 ```
 
-For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.3/docs/tutorial/20-peers.md), use
-`add_requires("pace 1.3.3", {configs = {webrtc = true}})`. The peer options and optional Botan
-supplement require PACE 1.3.0 or later. Rebuild HTTP consumers when upgrading to 1.3.3 because the request and router layouts changed.
-The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.3) is distributed separately.
+For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.4/docs/tutorial/20-peers.md), use
+`add_requires("pace 1.3.4", {configs = {webrtc = true}})`. The peer options and optional Botan
+supplement require PACE 1.3.0 or later. Rebuild HTTP and gateway consumers when upgrading to 1.3.4.
+If you used a four-element structured binding for `request_outcome`, switch to named fields.
 
-[Named segments and wildcards](https://github.com/TabNahida/PACE/blob/v1.3.3/docs/reference/http/router.md)
+[Dynamic HTTP routing](https://github.com/TabNahida/PACE/blob/v1.3.4/docs/reference/http/router.md#router_options)
+is opt-in with `pace::http::router routes({.dynamic = true})`. Static routing remains the default.
+For [routed proxy caching](https://github.com/TabNahida/PACE/blob/v1.3.4/docs/reference/gateway/README.md#application-routing-and-connection-reuse),
+set a nonzero cache capacity and return an explicit `upstream_route::cache_scope` after authorization.
+Neither feature requires a new xmake option.
+
+The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.4) is distributed separately.
+
+[Named segments and wildcards](https://github.com/TabNahida/PACE/blob/v1.3.4/docs/reference/http/router.md)
 such as `/users/:id` and `/files/*` work by default. For inline constraints such as
-`/users/{id:[0-9]{2,4}}` and explicit `get_regex` routes, enable RE2 in the PACE requirement:
+`/users/{id:[0-9]{2,4}}` and explicit `get_regex` routes, enable RE2 in the PACE requirement.
 
 ```lua
-add_requires("pace 1.3.3", {configs = {http_regex = true}})
+add_requires("pace 1.3.4", {configs = {http_regex = true}})
 ```
 
-Each module is a config. The runtime, TCP and UDP are always included; HTTP/1.1, WebSocket and the unified HTTP
-client are enabled by default:
+Each module is a config. The runtime, TCP and UDP are always included. HTTP/1.1, WebSocket and the unified HTTP
+client are enabled by default.
 
 | Config | Default | Effect |
 |:--|:--|:--|
