@@ -70,6 +70,7 @@ package("pace")
     add_versions("1.3.7", "6fd3846ed1a6d9268114f8160e68843b4b0631c1a336bb1df189d7b71c7ff5fd")
     add_versions("1.3.8", "5e9b767219b8fc1a64c8460333c2620316391cc054f1340f8a50e884aa38c4d7")
     add_versions("1.3.9", "0334dfdfed3a72a89935a2a5be218ec754ac3b00bd1237193e3cbf3f3fdf0ae7")
+    add_versions("1.3.10", "88946fb9cb65db73bea0692354d26b200188c03fd26b980988b9e16c9347ac3e")
 
     -- CI installs the checked-out commit instead of a published version.
     if os.getenv("PACE_PACKAGE_SOURCEDIR") then
@@ -350,6 +351,11 @@ package("pace")
         elseif not package:is_plat("android") then
             -- Bionic's libc includes the threads API; the NDK has no separate libpthread.
             package:add("syslinks", "pthread")
+            -- xmake 3.1.1 can place the static runtime before libpace in a
+            -- consumer link. Rescan the archives after the PACE objects.
+            if package:is_plat("linux") and package:has_runtime("c++_static") then
+                package:add("syslinks", "libc++.a", "libc++abi.a")
+            end
         end
     end)
 
