@@ -15,12 +15,12 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 ## PACE
 
 [PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
-package recipe for PACE releases, including 1.3.6.
+package recipe for PACE releases, including 1.3.7.
 Use xmake 2.9.8 or newer and a C++20 compiler.
 
 ```lua
 add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
-add_requires("pace 1.3.6", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
+add_requires("pace 1.3.7", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
 
 target("app")
     set_kind("binary")
@@ -29,15 +29,16 @@ target("app")
     add_packages("pace")
 ```
 
-For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.6/docs/tutorial/20-peers.md), use
-`add_requires("pace 1.3.6", {configs = {webrtc = true}})`. The peer options and optional Botan
-supplement require PACE 1.3.0 or later. Rebuild gateway consumers for the new layout of `reverse_proxy_options` in 1.3.6.
+For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.7/docs/tutorial/20-peers.md), use
+`add_requires("pace 1.3.7", {configs = {webrtc = true}})`. The peer options and optional Botan
+supplement require PACE 1.3.0 or later. Rebuild gateway consumers for PACE 1.3.7 because
+`reverse_proxy_options` and the `request_observer` virtual interface changed.
 When upgrading from before 1.3.4, rebuild HTTP consumers as well.
 If you used a four-element structured binding for `request_outcome`, switch to named fields.
 
-[Dynamic HTTP routing](https://github.com/TabNahida/PACE/blob/v1.3.6/docs/reference/http/router.md#router_options)
+[Dynamic HTTP routing](https://github.com/TabNahida/PACE/blob/v1.3.7/docs/reference/http/router.md#router_options)
 is opt-in with `pace::http::router routes({.dynamic = true})`. Static routing remains the default.
-For [routed proxy caching](https://github.com/TabNahida/PACE/blob/v1.3.6/docs/reference/gateway/README.md#application-routing-and-connection-reuse),
+For [routed proxy caching](https://github.com/TabNahida/PACE/blob/v1.3.7/docs/reference/gateway/README.md#application-routing-and-connection-reuse),
 set a nonzero cache capacity and return an explicit `upstream_route::cache_scope` after authorization.
 Neither feature requires a new xmake option.
 
@@ -45,18 +46,24 @@ PACE 1.3.5 adds a fixed upstream virtual host. Set `reverse_proxy_options::upstr
 and optional port, such as `"backend:8080"`. Leave `preserve_host` off. The upstream URL still controls
 the connection address and TLS verification name.
 
-With PACE 1.3.6, set `options.relay_threshold = 131072` in a `reverse_proxy_options` object
+Since PACE 1.3.6, set `options.relay_threshold = 131072` in a `reverse_proxy_options` object
 to relay large fixed-length responses on the direct POSIX HTTP/1.1 path. The threshold defaults to zero.
 After relay starts, a truncated response closes the connection. Keep buffering if you need to return 502 instead.
 
-The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.6) is distributed separately.
+PACE 1.3.7 adds `options.http1_response_headers` to edit the filtered final origin headers
+while preserving bounded relay. Register the native proxy handler directly.
+Override [`request_observer::finish_http1`](https://github.com/TabNahida/PACE/blob/v1.3.7/docs/reference/gateway/README.md#listener-addresses-and-observation)
+to receive the byte counts accepted by downstream TCP on completion or abort. Existing observers
+can continue implementing `finish`. Both features use the default HTTP/1 module.
 
-[Named segments and wildcards](https://github.com/TabNahida/PACE/blob/v1.3.6/docs/reference/http/router.md)
+The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.7) is distributed separately.
+
+[Named segments and wildcards](https://github.com/TabNahida/PACE/blob/v1.3.7/docs/reference/http/router.md)
 such as `/users/:id` and `/files/*` work by default. For inline constraints such as
 `/users/{id:[0-9]{2,4}}` and explicit `get_regex` routes, enable RE2 in the PACE requirement.
 
 ```lua
-add_requires("pace 1.3.6", {configs = {http_regex = true}})
+add_requires("pace 1.3.7", {configs = {http_regex = true}})
 ```
 
 Each module is a config. The runtime, TCP and UDP are always included. HTTP/1.1, WebSocket and the unified HTTP
