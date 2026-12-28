@@ -15,12 +15,12 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 ## PACE
 
 [PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
-package recipe for stable PACE releases through 1.3.10. Only final releases are listed.
+package recipe for stable PACE releases through 1.3.11. Only final releases are listed.
 Use xmake 2.9.8 or newer and a C++20 compiler.
 
 ```lua
 add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
-add_requires("pace 1.3.10", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
+add_requires("pace 1.3.11", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
 
 target("app")
     set_kind("binary")
@@ -29,16 +29,16 @@ target("app")
     add_packages("pace")
 ```
 
-For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/tutorial/20-peers.md), use
-`add_requires("pace 1.3.10", {configs = {webrtc = true}})`. The peer options and optional Botan
+For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.11/docs/tutorial/20-peers.md), use
+`add_requires("pace 1.3.11", {configs = {webrtc = true}})`. The peer options and optional Botan
 supplement require PACE 1.3.0 or later. Rebuild gateway consumers for PACE 1.3.7 because
 `reverse_proxy_options` and the `request_observer` virtual interface changed.
 When upgrading from before 1.3.4, rebuild HTTP consumers as well.
 If you used a four-element structured binding for `request_outcome`, switch to named fields.
 
-[Dynamic HTTP routing](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/http/router.md#router_options)
+[Dynamic HTTP routing](https://github.com/TabNahida/PACE/blob/v1.3.11/docs/reference/http/router.md#router_options)
 is opt-in with `pace::http::router routes({.dynamic = true})`. Static routing remains the default.
-For [routed proxy caching](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/gateway/README.md#application-routing-and-connection-reuse),
+For [routed proxy caching](https://github.com/TabNahida/PACE/blob/v1.3.11/docs/reference/gateway/README.md#application-routing-and-connection-reuse),
 set a nonzero cache capacity and return an explicit `upstream_route::cache_scope` after authorization.
 Neither feature requires a new xmake option.
 
@@ -52,13 +52,13 @@ After relay starts, a truncated response closes the connection. Keep buffering i
 
 PACE 1.3.7 adds `options.http1_response_headers` to edit the filtered final origin headers
 while preserving bounded relay. Register the native proxy handler directly.
-Override [`request_observer::finish_http1`](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/gateway/README.md#listener-addresses-and-observation)
+Override [`request_observer::finish_http1`](https://github.com/TabNahida/PACE/blob/v1.3.11/docs/reference/gateway/README.md#listener-addresses-and-observation)
 to receive the byte counts accepted by downstream TCP on completion or abort. Existing observers
 can continue implementing `finish`. Both features use the default HTTP/1 module.
 
-PACE 1.3.8 improves [HTTP/2 streaming](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/http2/README.md#flow-control)
+PACE 1.3.8 improves [HTTP/2 streaming](https://github.com/TabNahida/PACE/blob/v1.3.11/docs/reference/http2/README.md#flow-control)
 over TLS and cleartext prior knowledge. Enable `http2 = true` and add `tls = true` for HTTPS.
-Both improvements apply automatically. The core [network module](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/net/README.md)
+Both improvements apply automatically. The core [network module](https://github.com/TabNahida/PACE/blob/v1.3.11/docs/reference/net/README.md)
 also includes IP address, prefix and host/port codecs, dual-stack UDP interface binding and Unix
 domain byte streams with peer credentials on supported platforms. These features need no extra configs.
 
@@ -67,16 +67,19 @@ octets. It also reduces redundant epoll registrations when streaming a fixed-len
 response to an HTTP/2 client on Linux. Both changes use the existing package options.
 
 PACE 1.3.10 improves HTTP/2 response scheduling and QUIC BBRv1 recovery after traffic changes direction.
+PACE 1.3.11 keeps BBRv1 bandwidth history across application-limited rounds. With QUIC enabled,
+[`stream::drain_to(max_pending)`](https://github.com/TabNahida/PACE/blob/v1.3.11/docs/reference/quic/README.md)
+lets a bulk writer wait for outstanding stream data to fall to a chosen limit.
 Rebuild applications and libraries together when upgrading.
 
-The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.10) is distributed separately.
+The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.11) is distributed separately.
 
-[Named segments and wildcards](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/http/router.md)
+[Named segments and wildcards](https://github.com/TabNahida/PACE/blob/v1.3.11/docs/reference/http/router.md)
 such as `/users/:id` and `/files/*` work by default. For inline constraints such as
 `/users/{id:[0-9]{2,4}}` and explicit `get_regex` routes, enable RE2 in the PACE requirement.
 
 ```lua
-add_requires("pace 1.3.10", {configs = {http_regex = true}})
+add_requires("pace 1.3.11", {configs = {http_regex = true}})
 ```
 
 Each module is a config. The runtime, TCP and UDP are always included. HTTP/1.1, WebSocket and the unified HTTP
