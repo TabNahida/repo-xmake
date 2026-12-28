@@ -15,12 +15,12 @@ add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
 ## PACE
 
 [PACE](https://github.com/TabNahida/PACE) is a C++20 coroutine networking library. This repository holds the
-package recipe for PACE releases, including 1.3.9.
+package recipe for stable PACE releases through 1.3.10. Only final releases are listed.
 Use xmake 2.9.8 or newer and a C++20 compiler.
 
 ```lua
 add_repositories("tab-repo https://github.com/TabNahida/repo-xmake.git")
-add_requires("pace 1.3.9", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
+add_requires("pace 1.3.10", {configs = {tls = true, dns = true, http2 = true, http3 = true}})
 
 target("app")
     set_kind("binary")
@@ -29,16 +29,16 @@ target("app")
     add_packages("pace")
 ```
 
-For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.9/docs/tutorial/20-peers.md), use
-`add_requires("pace 1.3.9", {configs = {webrtc = true}})`. The peer options and optional Botan
+For [peer connections](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/tutorial/20-peers.md), use
+`add_requires("pace 1.3.10", {configs = {webrtc = true}})`. The peer options and optional Botan
 supplement require PACE 1.3.0 or later. Rebuild gateway consumers for PACE 1.3.7 because
 `reverse_proxy_options` and the `request_observer` virtual interface changed.
 When upgrading from before 1.3.4, rebuild HTTP consumers as well.
 If you used a four-element structured binding for `request_outcome`, switch to named fields.
 
-[Dynamic HTTP routing](https://github.com/TabNahida/PACE/blob/v1.3.9/docs/reference/http/router.md#router_options)
+[Dynamic HTTP routing](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/http/router.md#router_options)
 is opt-in with `pace::http::router routes({.dynamic = true})`. Static routing remains the default.
-For [routed proxy caching](https://github.com/TabNahida/PACE/blob/v1.3.9/docs/reference/gateway/README.md#application-routing-and-connection-reuse),
+For [routed proxy caching](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/gateway/README.md#application-routing-and-connection-reuse),
 set a nonzero cache capacity and return an explicit `upstream_route::cache_scope` after authorization.
 Neither feature requires a new xmake option.
 
@@ -52,13 +52,13 @@ After relay starts, a truncated response closes the connection. Keep buffering i
 
 PACE 1.3.7 adds `options.http1_response_headers` to edit the filtered final origin headers
 while preserving bounded relay. Register the native proxy handler directly.
-Override [`request_observer::finish_http1`](https://github.com/TabNahida/PACE/blob/v1.3.9/docs/reference/gateway/README.md#listener-addresses-and-observation)
+Override [`request_observer::finish_http1`](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/gateway/README.md#listener-addresses-and-observation)
 to receive the byte counts accepted by downstream TCP on completion or abort. Existing observers
 can continue implementing `finish`. Both features use the default HTTP/1 module.
 
-PACE 1.3.8 improves [HTTP/2 streaming](https://github.com/TabNahida/PACE/blob/v1.3.9/docs/reference/http2/README.md#flow-control)
+PACE 1.3.8 improves [HTTP/2 streaming](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/http2/README.md#flow-control)
 over TLS and cleartext prior knowledge. Enable `http2 = true` and add `tls = true` for HTTPS.
-Both improvements apply automatically. The core [network module](https://github.com/TabNahida/PACE/blob/v1.3.9/docs/reference/net/README.md)
+Both improvements apply automatically. The core [network module](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/net/README.md)
 also includes IP address, prefix and host/port codecs, dual-stack UDP interface binding and Unix
 domain byte streams with peer credentials on supported platforms. These features need no extra configs.
 
@@ -66,14 +66,17 @@ PACE 1.3.9 adds `pace::net::ip_address::from_bytes()` to the core package for 4 
 octets. It also reduces redundant epoll registrations when streaming a fixed-length HTTP/1.1
 response to an HTTP/2 client on Linux. Both changes use the existing package options.
 
-The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.9) is distributed separately.
+PACE 1.3.10 improves HTTP/2 response scheduling and QUIC BBRv1 recovery after traffic changes direction.
+Rebuild applications and libraries together when upgrading.
 
-[Named segments and wildcards](https://github.com/TabNahida/PACE/blob/v1.3.9/docs/reference/http/router.md)
+The [paced gateway](https://github.com/TabNahida/PACE/releases/tag/v1.3.10) is distributed separately.
+
+[Named segments and wildcards](https://github.com/TabNahida/PACE/blob/v1.3.10/docs/reference/http/router.md)
 such as `/users/:id` and `/files/*` work by default. For inline constraints such as
 `/users/{id:[0-9]{2,4}}` and explicit `get_regex` routes, enable RE2 in the PACE requirement.
 
 ```lua
-add_requires("pace 1.3.9", {configs = {http_regex = true}})
+add_requires("pace 1.3.10", {configs = {http_regex = true}})
 ```
 
 Each module is a config. The runtime, TCP and UDP are always included. HTTP/1.1, WebSocket and the unified HTTP
@@ -95,8 +98,8 @@ client are enabled by default.
 | `quic` | `false` | QUIC, enables PACE TLS |
 | `http2` | `false` | HTTP/2 |
 | `http3` | `false` | HTTP/3, enables QUIC |
-| `webtransport` | `true` | WebTransport when HTTP/3 is enabled, starting with 1.1.0-rc.1 |
-| `crypto` | `"openssl"` | `"openssl"`, `"aws-lc"` or `"openssl4"` (from 1.1.0-rc.1, except Windows ARM64) |
+| `webtransport` | `true` | WebTransport when HTTP/3 is enabled, starting with 1.1.0 |
+| `crypto` | `"openssl"` | `"openssl"`, `"aws-lc"` or `"openssl4"` (from 1.1.0, except Windows ARM64) |
 | `certificate_compression` | `"none"` | `"zlib"` or `"brotli"` for TLS 1.3 |
 | `uring` | `false` | Linux io_uring socket backend |
 | `modules` | `false` | C++ named modules (`import pace;`) |
@@ -115,6 +118,12 @@ cryptographic primitives. On Windows ARM64, OpenSSL needs xmake-repo's `openssl3
 checkout): the `/Gs0` it used before
 [miscompiles OpenSSL on that target](https://github.com/TabNahida/PACE/blob/main/docs/contributing/windows-arm64-openssl.md).
 
+### Optional Botan dependency
+
+Only `mldsa_backend = "botan"` pulls in `pace-botan`. It inherits the xmake-repo `botan` recipe
+and pins the Botan 3.14.0 release archive for the public ML-DSA signing context API.
+The default backend needs no Botan package. Select the option on `pace` directly.
+
 ### Earlier releases
 
 Pin a release with `add_requires("pace 0.6.1")`. The 0.x releases support the configs `http1`, `websocket`, `tls`,
@@ -123,6 +132,3 @@ Pin a release with `add_requires("pace 0.6.1")`. The 0.x releases support the co
 platform, and their TLS is unavailable on Windows ARM64.
 HTTP coroutine functions in 0.4.0 to 0.6.1 use the `async_` prefix. See the
 [0.6.1 tutorial](https://github.com/TabNahida/PACE/blob/v0.6.1/docs/tutorial/00-quick-start.md).
-
-`1.0.0-alpha.5` to `1.0.0-beta.1` keep the engine options they shipped with (`native_tls`, `quic_backend`,
-`http2_backend`, `http3_backend`).
