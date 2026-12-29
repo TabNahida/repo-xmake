@@ -29,6 +29,18 @@ target("app")
     add_packages("pace")
 ```
 
+To test an unreleased fix, replace the version in `add_requires` with the full 40-character
+Git commit ID. Use the repository qualifier to select this recipe. For example, the
+following pins the source commit of 1.4.0 and keeps `add_packages("pace")` unchanged.
+
+```lua
+local revision = "9439ff9daf14764267ad2909e2b9c40141630221"
+add_requires("tab-repo@pace " .. revision, {alias = "pace"})
+```
+
+To test a prerelease, request its Git tag explicitly, e.g.
+`add_requires("tab-repo@pace 1.0.0-rc.1", {alias = "pace"})`.
+
 For [peer connections](https://github.com/TabNahida/PACE/blob/v1.4.0/docs/tutorial/20-peers.md), use
 `add_requires("pace 1.4.0", {configs = {webrtc = true}})`. The peer options and optional Botan
 supplement require PACE 1.3.0 or later. Rebuild gateway consumers for PACE 1.3.7 because
